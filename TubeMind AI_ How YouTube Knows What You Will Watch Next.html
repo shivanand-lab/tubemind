@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TubeMind AI: How YouTube Knows What You Will Watch Next</title>
+<style>
+:root{--bg:#f4f4f7;--card:#fff;--card2:#f0f0f4;--ink:#14141a;--mut:#6b6b78;--line:#e2e2ea;--acc:#ff0033;--grn:#00a862;--glow:rgba(255,0,51,.12);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0b0b10;--card:#16161d;--card2:#1f1f29;--ink:#f3f3f7;--mut:#9a9aa8;--line:#2a2a36;--grn:#00e676;--glow:rgba(255,0,51,.22)}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0b0b10;--card:#16161d;--card2:#1f1f29;--ink:#f3f3f7;--mut:#9a9aa8;--line:#2a2a36;--grn:#00e676;--glow:rgba(255,0,51,.22)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Segoe UI',system-ui,sans-serif;padding:16px;max-width:1150px;margin-inline:auto;line-height:1.45}
+.hero{position:relative;overflow:hidden;border-radius:20px;padding:26px 22px;color:#fff;background:linear-gradient(120deg,#ff0033,#8b00ff,#00b7ff,#ff0033);background-size:300% 300%;animation:flow 10s ease infinite}
+@keyframes flow{50%{background-position:100% 50%}}
+.hero h1{margin:0 0 6px;font-size:clamp(24px,5vw,40px);letter-spacing:-.5px}
+.hero p{margin:0;opacity:.92;max-width:640px}
+.chip{display:inline-block;background:rgba(0,0,0,.35);padding:4px 10px;border-radius:99px;font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px}
+.funnel{display:flex;align-items:stretch;gap:8px;margin:16px 0;flex-wrap:wrap}
+.stage{flex:1;min-width:150px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;transition:.3s;position:relative}
+.stage.on{border-color:var(--acc);box-shadow:0 0 0 4px var(--glow);transform:translateY(-3px)}
+.stage small{color:var(--mut);display:block;font-size:11px;text-transform:uppercase;letter-spacing:1px}
+.stage b{font-size:24px;display:block}
+.stage span{font-size:12px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 12px;font-size:16px}
+.alert{display:none;background:var(--glow);border:1px solid var(--acc);padding:10px;border-radius:10px;font-size:13px;margin-bottom:12px}
+.vc{background:var(--card2);border-radius:12px;padding:12px;margin-bottom:10px;border-left:5px solid;animation:pop .35s ease both}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}}
+.vc .t{font-weight:600}
+.tag{font-size:11px;padding:2px 8px;border-radius:5px;background:var(--line);margin-right:5px;color:var(--mut)}
+.stack{display:flex;height:8px;border-radius:5px;overflow:hidden;margin:8px 0 4px;background:var(--line)}
+.stack i{display:block;transition:width .4s}
+.why{font-size:12px;color:var(--mut)}
+.why b{color:var(--grn)}
+.btns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+button{border:0;border-radius:8px;padding:9px 13px;font-weight:700;font-size:12px;cursor:pointer;transition:.15s;font-family:inherit}
+button:active{transform:scale(.95)}
+.sk{background:var(--line);color:#e0364f}.hf{background:var(--line);color:#c58a00}
+.bn{background:var(--acc);color:#fff}.bn:hover{box-shadow:0 4px 14px var(--glow)}
+.ghost{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
+.ghost:hover{border-color:var(--acc)}
+.bar{margin-bottom:10px}
+.bl{display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px}
+.bg{background:var(--line);height:11px;border-radius:6px;overflow:hidden}
+.bg div{height:100%;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.meter{display:flex;align-items:center;gap:12px;margin-top:6px}
+.ring{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-weight:800;flex:none;transition:.4s}
+.ring span{width:64px;height:64px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:15px}
+.sl{margin:10px 0;font-size:13px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.pers{display:flex;gap:6px;flex-wrap:wrap}
+.log{font:12px monospace;color:var(--mut);max-height:130px;overflow:auto;background:var(--card2);padding:10px;border-radius:10px}
+.log div{margin-bottom:3px}
+code{background:var(--card2);padding:2px 6px;border-radius:5px;font-size:13px}
+.take{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.take div{background:var(--card2);border-radius:12px;padding:12px;font-size:13px}
+.take b{display:block;margin-bottom:4px;color:var(--acc)}
+svg{width:100%;height:70px;display:block}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.panel{position:relative;overflow:hidden;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:color-mix(in srgb,var(--card) 82%,transparent);transition:transform .3s,box-shadow .3s}
+.panel::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(380px circle at var(--mx,50%) var(--my,50%),var(--glow),transparent 60%)}
+.panel:hover::before{opacity:1}
+.panel:hover{box-shadow:0 12px 40px -18px var(--acc)}
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s,transform .7s}
+.reveal.in{opacity:1;transform:none}
+.hero{box-shadow:0 20px 60px -20px #8b00ff}
+.hero::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 85% 20%,rgba(255,255,255,.25),transparent 40%);animation:flt 6s ease-in-out infinite alternate;pointer-events:none}
+@keyframes flt{to{transform:translate(-30px,20px) scale(1.15)}}
+.caret{display:inline-block;width:2px;height:1em;background:#fff;margin-left:3px;vertical-align:-2px;animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:0}}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.pills span{background:rgba(0,0,0,.35);backdrop-filter:blur(6px);padding:6px 12px;border-radius:99px;font-size:12px}
+.pills b{margin-left:4px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.tools button{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(6px)}
+.tools button:hover{background:#fff;color:#111}
+.tools button.live{background:#fff;color:#ff0033;animation:pl 1.2s infinite}
+@keyframes pl{50%{box-shadow:0 0 0 8px rgba(255,255,255,.25)}}
+.vc{position:relative;transform-style:preserve-3d;transition:transform .15s,box-shadow .3s;will-change:transform}
+.vc:hover{box-shadow:0 14px 30px -14px var(--acc)}
+.thumb{float:right;width:70px;height:46px;margin:0 0 6px 10px;border-radius:8px;display:grid;place-items:center;font-size:24px;position:relative;overflow:hidden}
+.thumb small{position:absolute;right:3px;bottom:2px;background:rgba(0,0,0,.75);color:#fff;font-size:9px;padding:0 4px;border-radius:3px}
+.btns{clear:both}
+.bg div{position:relative}
+.bg div::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);transform:translateX(-100%);animation:sh 2.4s infinite}
+@keyframes sh{to{transform:translateX(100%)}}
+.toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px;z-index:50;pointer-events:none;align-items:center}
+.toast{background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:99px;font-size:12px;font-weight:700;animation:tin .3s ease,tout .4s 1.6s forwards}
+@keyframes tin{from{opacity:0;transform:translateY(14px) scale(.9)}}
+@keyframes tout{to{opacity:0;transform:translateY(-10px)}}
+kbd{background:var(--card2);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:11px}
+.ov{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:auto;background:radial-gradient(circle at 50% 30%,#2a0010,#08080c 70%);color:#fff;text-align:center;padding:24px;transition:opacity .6s,visibility .6s}
+.ov.gone{opacity:0;visibility:hidden;pointer-events:none}
+#splash{z-index:120}#pm,#qm{z-index:110;background:rgba(0,0,0,.82)}
+.slogo{font-size:34px;font-weight:800;animation:zoom 1.2s cubic-bezier(.2,1.4,.3,1) both}
+@keyframes zoom{from{transform:scale(.2) rotate(-30deg);opacity:0}}
+.slogo b{display:inline-block;background:#ff0033;border-radius:16px;padding:2px 16px;margin-right:10px;box-shadow:0 0 60px #ff0033;animation:pl 1.6s infinite}
+.sbar{width:min(300px,70vw);height:4px;background:#333;border-radius:4px;margin:26px auto 10px;overflow:hidden}
+.sbar i{display:block;height:100%;width:0;background:#ff0033;transition:width .1s}
+.sm{font:12px monospace;color:#aaa;min-height:18px}
+.cd{background:#16161d;border:1px solid #2f2f3c;border-radius:20px;padding:22px;max-width:460px;width:100%;color:#fff;text-align:left}
+.cd h2{font-size:22px}
+.cd p{color:#b5b5c3;font-size:13px}
+.pk{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.pick{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2);padding:10px 14px;font-size:13px;border-radius:99px}
+.pick.on{background:#ff0033;border-color:#ff0033;transform:scale(1.05)}
+.go{width:100%;background:#ff0033;color:#fff;padding:13px;font-size:14px}
+.go:disabled{opacity:.4}
+.lnk{background:none;color:#999;width:100%;margin-top:6px}
+.pv{height:150px;border-radius:14px;display:grid;place-items:center;font-size:64px;background:linear-gradient(135deg,#ff0033,#1a1a24);margin-bottom:12px;animation:flt 3s ease-in-out infinite alternate}
+.pb{height:6px;background:#333;border-radius:4px;overflow:hidden;margin:10px 0 4px}
+.pb i{display:block;height:100%;width:0;background:#ff0033}
+.opt{display:block;width:100%;margin:7px 0;text-align:left;background:#23232e;color:#fff;padding:12px;font-size:13px;font-weight:500}
+.opt.ok{background:#00a862}.opt.no{background:#c0183a}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two select{width:100%;padding:8px;border-radius:8px;background:var(--card2);color:var(--ink);border:1px solid var(--line)}
+.lk{display:inline-block;text-decoration:none;border-radius:8px;padding:9px 13px;font-weight:700;font-size:12px}
+.mini{background:var(--card2);border-left:4px solid;border-radius:8px;padding:8px;margin-top:6px;font-size:12px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="toasts" id="toasts"></div>
+
+<div class="ov" id="splash"><div><div class="slogo"><b>▶</b>TubeMind</div><div class="sbar"><i id="sbar"></i></div><div class="sm" id="smsg">Starting…</div></div></div>
+
+<div class="ov gone" id="onb"><div class="cd"><h2>👋 Welcome! What do you like?</h2><p>You are a brand-new user, so the algorithm knows nothing about you. This is the <b>cold-start problem</b>. Real apps ask for interests first, then learn from your behavior.</p><div class="pk" id="chips"></div><button class="go" id="go" disabled onclick="begin(false)">Pick at least 1 topic</button><button class="lnk" onclick="begin(true)">Skip: show me the pure cold start</button></div></div>
+
+<div class="ov gone" id="pm"><div class="cd"><div class="pv" id="pe"></div><b id="pt"></b><div class="pb"><i id="pbar"></i></div><p id="ppct">0% watched</p><p>Watch time is the strongest signal. Leave early to send a skip signal, or stay to the end for a binge signal.</p><button class="go" onclick="closeP()">⏹ Stop watching now</button></div></div>
+
+<div class="ov gone" id="qm"><div class="cd" id="qc"></div></div>
+
+<div class="hero">
+  <span class="chip">Live Simulation · Exam Project</span>
+  <h1>▶ TubeMind AI</h1>
+  <p><span id="type"></span><span class="caret"></span></p>
+  <div class="tools">
+    <button id="auto" onclick="autoplay()">▶ Auto-play demo</button>
+    <button onclick="theme()">🌗 Theme</button>
+    <button onclick="reset()">↻ Reset</button>
+    <button onclick="openQ()">🧪 Quiz me</button>
+    <button onclick="replay()">🎬 Replay intro</button>
+  </div>
+  <div class="pills"><span>Training steps<b id="st">0</b></span><span>Model confidence<b id="cf">0%</b></span><span>Top interest<b id="ti">-</b></span><span>Keys <kbd>A</kbd> <kbd>R</kbd> <kbd>T</kbd></span></div>
+</div>
+
+<div class="funnel" id="funnel">
+  <div class="stage" id="s0"><small>Stage 0 · Catalogue</small><b id="c0">0</b><span>videos on the platform</span></div>
+  <div class="stage" id="s1"><small>Stage 1 · Candidate generation</small><b id="c1">0</b><span>similar to your taste</span></div>
+  <div class="stage" id="s2"><small>Stage 2 · Ranking</small><b id="c2">0</b><span>scored by neural network</span></div>
+  <div class="stage" id="s3"><small>Stage 3 · Your feed</small><b id="c3">0</b><span>shown as Up Next</span></div>
+</div>
+
+<div class="grid">
+  <div>
+    <div class="panel">
+      <h2>📺 Ranked Up Next Feed</h2>
+      <div id="rabbit" class="alert">🕳️ <b>Filter bubble detected:</b> one topic dominates your profile. Discovery is being suppressed.</div>
+      <div id="feed"></div>
+    </div>
+    <div class="panel">
+      <h2>📐 The Scoring Formula</h2>
+      <p style="margin:0 0 8px;font-size:13px"><code>Score = w1 × Affinity + w2 × Retention − Fatigue + w3 × Exploration</code></p>
+      <div class="why">Affinity is how close a video is to your taste vector. Retention is how long people usually keep watching it. Fatigue lowers videos you already watched. Exploration adds random surprise.</div>
+    </div>
+  </div>
+
+  <div>
+    <div class="panel">
+      <h2>🧠 Your Taste Vector</h2>
+      <div id="bars"></div>
+      <div class="meter">
+        <div class="ring" id="ring"><span id="ringv">0%</span></div>
+        <div style="font-size:13px"><b>Filter-bubble level</b><br><span class="why" id="bubbletxt"></span></div>
+      </div>
+      <svg id="spark" viewBox="0 0 300 70" preserveAspectRatio="none"></svg>
+      <div class="why">Top topic share over time</div>
+    </div>
+
+    <div class="panel">
+      <h2>👤 Try a Viewer Persona</h2>
+      <div class="pers" id="pers"></div>
+      <div style="margin-top:10px"><button class="ghost" onclick="reset()">↻ Reset to cold start</button></div>
+    </div>
+
+    <div class="panel">
+      <h2>🎛️ Tune the Algorithm</h2>
+      <div class="sl">Personalization w1: <b id="v1"></b><input type="range" id="w1" min="0" max="3" step="0.1" value="1.5" oninput="render()"></div>
+      <div class="sl">Watch-time retention w2: <b id="v2"></b><input type="range" id="w2" min="0" max="2" step="0.1" value="0.8" oninput="render()"></div>
+      <div class="sl">Exploration w3: <b id="v3"></b><input type="range" id="w3" min="0" max="1" step="0.05" value="0.2" oninput="render()"></div>
+    </div>
+
+    <div class="panel">
+      <h2>📡 Signal Log</h2>
+      <div class="log" id="log"><div>Cold start: no data yet. Interact with a video.</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>🎯 Can the AI Read Your Mind?</h2>
+  <div class="why" style="margin-bottom:10px">A real experiment: you pick which video you would watch. The AI guesses <b>before</b> you choose, then learns from you. Watch its accuracy climb above the 50% coin-flip line.</div>
+  <button class="ghost" id="pra" style="width:100%;text-align:left;padding:12px;margin-bottom:8px" onclick="guess(0)"></button>
+  <button class="ghost" id="prb" style="width:100%;text-align:left;padding:12px" onclick="guess(1)"></button>
+  <div class="why" id="prres" style="margin-top:10px">Round 1: pick the video you would rather watch.</div>
+  <svg id="prsvg" viewBox="0 0 300 70" preserveAspectRatio="none"></svg>
+  <div class="why">AI accuracy over rounds (dashed line = 50% random guessing)</div>
+</div>
+
+<div class="panel">
+  <h2>⚖️ Same YouTube, Two Different Homepages</h2>
+  <div class="why" style="margin-bottom:10px">Pick two viewers. They see the same catalogue but completely different feeds, using your current weights.</div>
+  <div class="two"><div><select id="ca" onchange="cmp()"></select><div id="ra"></div></div><div><select id="cb" onchange="cmp()"></select><div id="rb"></div></div></div>
+</div>
+
+<div class="panel">
+  <h2>🏆 Key Takeaways</h2>
+  <div class="take">
+    <div><b>1. Watch time over clicks</b>Binge and skip are stronger signals than a like.</div>
+    <div><b>2. Two stages</b>Fast candidate generation, then slow, careful ranking.</div>
+    <div><b>3. Feedback loop</b>Watching teaches it, and it then shows more of the same.</div>
+    <div><b>4. Filter bubbles</b>Too much personalization shrinks variety, so exploration is needed.</div>
+  </div>
+</div>
+
+<script>
+const cats=["Space & Physics","AI & Coding","Cooking & Food","Gaming & Esports","Finance & Crypto"];
+const cols=["#00b7ff","#a855f7","#ff9f1c","#00c566","#ff4d6d"];
+const V=[
+[1,"Inside a Supermassive Black Hole Simulation",0,.89],[2,"I Built an AI That Beats Pro Gamers",1,.84],
+[3,"Gordon Ramsay 10-Minute Street Ramen",2,.78],[4,"Why Quantum Computers Could Break Bitcoin",0,.82],
+[5,"Valorant Champions Final Clutch Breakdown",3,.76],[6,"How Index Funds Quietly Make Millionaires",4,.71],
+[7,"Neural Networks Explained in 12 Minutes",1,.88],[8,"The Terrifying Scale of the Observable Universe",0,.91],
+[9,"CRISPR and Coding Human DNA Explained",1,.80],[10,"Tokyo Midnight Street Food Tour",2,.85],
+[11,"GTA 6 Physics Engine Deep Dive",3,.83],[12,"Global Market Crash or Boom?",4,.69]
+].map(a=>({id:a[0],title:a[1],c:a[2],ret:a[3],noise:Math.random()}));
+const P={"🚀 Space nerd":0,"💻 Coder":1,"🍜 Foodie":2,"🎮 Gamer":3,"📈 Investor":4};
+let vec,seen,hist,tm;
+function init(){vec=cats.map(()=>.2);seen={};hist=[.2];V.forEach(v=>v.noise=Math.random())}
+init();
+const $=id=>document.getElementById(id);
+$("pers").innerHTML=Object.keys(P).map(k=>`<button class="ghost" onclick="persona('${k}')">${k}</button>`).join("");
+function norm(){const t=vec.reduce((a,b)=>a+b,0);vec=vec.map(x=>x/t)}
+function persona(k){const i=P[k];vec=vec.map((_,j)=>j==i?.62:.095);hist.push(Math.max(...vec));log(`Persona loaded: <b>${k}</b>`);pulse();render()}
+function act(id,d,label){
+  const v=V.find(x=>x.id==id);seen[id]=(seen[id]||0)+1;
+  vec[v.c]=Math.max(.02,vec[v.c]+d);norm();hist.push(Math.max(...vec));
+  V.forEach(x=>x.noise=Math.random());
+  log(`<b>${label}</b> on "${v.title}" → ${d>0?"+":""}${d}`);pulse();render();
+}
+function reset(){init();$("log").innerHTML="<div>Reset to cold start.</div>";render()}
+function log(t){$("log").innerHTML=`<div>[${new Date().toLocaleTimeString()}] ${t}</div>`+$("log").innerHTML}
+function pulse(){clearTimeout(tm);["s0","s1","s2","s3"].forEach((s,i)=>{setTimeout(()=>$(s).classList.add("on"),i*220);setTimeout(()=>$(s).classList.remove("on"),i*220+420)})}
+function count(id,to){const el=$(id),t0=performance.now();(function f(t){const p=Math.min(1,(t-t0)/1400);el.textContent=Math.round(to*(1-Math.pow(1-p,3))).toLocaleString();if(p<1)requestAnimationFrame(f)})(t0)}
+count("c0",800000000);count("c1",400);count("c2",400);count("c3",6);
+
+(function buildBars(){$("bars").innerHTML=cats.map((c,i)=>`<div class="bar"><div class="bl"><span>${c}</span><b id="p${i}"></b></div><div class="bg"><div id="f${i}" style="background:${cols[i]}"></div></div></div>`).join("")})();
+
+function render(){
+  const w1=+$("w1").value,w2=+$("w2").value,w3=+$("w3").value;
+  $("v1").textContent=w1.toFixed(1);$("v2").textContent=w2.toFixed(1);$("v3").textContent=w3.toFixed(2);
+  const S=V.map(v=>{const a=w1*vec[v.c],r=w2*v.ret,e=w3*v.noise,f=(seen[v.id]||0)*.45;return{...v,a,r,e,f,s:a+r+e-f}}).sort((x,y)=>y.s-x.s);
+  $("feed").innerHTML=S.slice(0,6).map((v,i)=>{
+    const pos=v.a+v.r+v.e||1;
+    const top=v.a>=v.r&&v.a>=v.e?"matches your taste":v.r>=v.e?"is popular with high retention":"is a discovery pick";
+    return `<div class="vc" style="border-color:${cols[v.c]}"><div class="thumb" style="background:linear-gradient(135deg,${cols[v.c]},#1a1a24)">${EM[v.c]}<small>${(v.id*3%9)+4}:${String(v.id*17%60).padStart(2,'0')}</small></div>
+      <div><span class="tag">#${i+1}</span><span class="tag">${cats[v.c]}</span><span class="t">${v.title}</span></div>
+      <div class="stack"><i style="width:${v.a/pos*100}%;background:#ff0033"></i><i style="width:${v.r/pos*100}%;background:#00b7ff"></i><i style="width:${v.e/pos*100}%;background:#ffb703"></i></div>
+      <div class="why">Score <b>${v.s.toFixed(2)}</b> · 🟥 taste ${v.a.toFixed(2)} · 🟦 retention ${v.r.toFixed(2)} · 🟨 explore ${v.e.toFixed(2)}${v.f?` · fatigue −${v.f.toFixed(2)}`:""}<br>Why shown: this ${top}.</div>
+      <div class="btns"><button class="sk" onclick="act(${v.id},-.15,'SKIP')">Skip</button><button class="hf" onclick="act(${v.id},.15,'WATCH 50%')">Watch 50%</button><button class="bn" onclick="act(${v.id},.45,'BINGE')">Binge 🔥</button><button class="ghost" onclick="play(${v.id})">▶ Play</button><a class="ghost lk" href="https://www.youtube.com/results?search_query=${encodeURIComponent(v.title)}" target="_blank" rel="noopener">↗ Watch on YouTube</a></div></div>`}).join("");
+  vec.forEach((x,i)=>{$("p"+i).textContent=(x*100).toFixed(1)+"%";$("f"+i).style.width=x*100+"%"});
+  const H=-vec.reduce((a,p)=>a+p*Math.log(p),0)/Math.log(cats.length),b=Math.round((1-H)*100);
+  const col=b>55?"#ff0033":b>25?"#ffb703":"#00c566";
+  $("ring").style.background=`conic-gradient(${col} ${b*3.6}deg,var(--line) 0)`;$("ringv").textContent=b+"%";
+  $("bubbletxt").textContent=b>55?"Very narrow feed":b>25?"Getting narrower":"Healthy variety";
+  $("rabbit").style.display=Math.max(...vec)>=.65?"block":"none";
+  const h=hist.slice(-30),n=Math.max(h.length-1,1);
+  $("spark").innerHTML=`<polyline fill="none" stroke="#ff0033" stroke-width="3" vector-effect="non-scaling-stroke" points="${h.map((y,i)=>`${i/n*300},${68-y*64}`).join(" ")}"/>`;
+}
+/* ---- extras ---- */
+const EM=["🪐","🤖","🍜","🎮","📈"];
+function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;$("toasts").appendChild(d);setTimeout(()=>d.remove(),2100)}
+let steps=0;
+const _act=act;
+act=function(id,d,l){steps++;_act(id,d,l);toast((d>0?"📈 ":"📉 ")+l+" learned")};
+const _render=render;
+render=function(){_render();$("st").textContent=steps;const m=Math.max(...vec);$("cf").textContent=Math.round(m*100)+"%";$("ti").textContent=steps||hist.length>1?cats[vec.indexOf(m)].split(" ")[0]:"-"};
+const _reset=reset;
+reset=function(){stopAuto();steps=0;_reset();toast("🧠 Brain reset")};
+function theme(){const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme=="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark"}
+/* auto-play: a virtual viewer binges one topic, skips the rest */
+let at=null;
+function stopAuto(){clearInterval(at);at=null;$("auto").classList.remove("live");$("auto").textContent="▶ Auto-play demo"}
+function autoplay(){
+  if(at){stopAuto();return}
+  const target=Math.floor(Math.random()*5);let n=0;
+  $("auto").classList.add("live");$("auto").textContent="⏸ Stop (loving "+cats[target].split(" ")[0]+")";
+  at=setInterval(()=>{
+    const cards=[...document.querySelectorAll("#feed .vc")];
+    const hit=cards.find(c=>c.innerHTML.includes(cats[target]));
+    const el=hit||cards[0];const btn=hit?".bn":".sk";
+    el.querySelector(btn).click();
+    if(++n>=12){stopAuto();toast("✅ Demo finished")}
+  },900);
+}
+/* particle neural-network background */
+(function(){
+  const cv=$("bg"),x=cv.getContext("2d");let W,H,P=[],m={x:-999,y:-999};
+  function size(){W=cv.width=innerWidth;H=cv.height=innerHeight;P=Array.from({length:Math.min(70,Math.floor(W*H/18000))},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5}))}
+  addEventListener("resize",size);addEventListener("pointermove",e=>{m.x=e.clientX;m.y=e.clientY});size();
+  (function loop(){
+    x.clearRect(0,0,W,H);
+    P.forEach((p,i)=>{
+      p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;
+      const dx=p.x-m.x,dy=p.y-m.y,d=Math.hypot(dx,dy);if(d<110){p.x+=dx/d*1.4;p.y+=dy/d*1.4}
+      x.beginPath();x.arc(p.x,p.y,2,0,6.3);x.fillStyle="rgba(255,0,51,.65)";x.fill();
+      for(let j=i+1;j<P.length;j++){const q=P[j],dd=Math.hypot(p.x-q.x,p.y-q.y);if(dd<120){x.strokeStyle=`rgba(255,0,51,${.22*(1-dd/120)})`;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.stroke()}}
+    });
+    requestAnimationFrame(loop);
+  })();
+})();
+/* typewriter */
+(function(){
+  const T=["Can we crack how YouTube knows what you will watch next?","Train the algorithm yourself: skip, watch, binge.","Watch the feed rebuild in real time."];
+  let i=0,j=0,del=false;
+  (function tick(){const s=T[i];$("type").textContent=s.slice(0,j);
+    if(!del&&j==s.length){del=true;return setTimeout(tick,1600)}
+    if(del&&j==0){del=false;i=(i+1)%T.length}
+    j+=del?-1:1;setTimeout(tick,del?18:38)})();
+})();
+/* spotlight glow on panels + 3D tilt on cards */
+document.addEventListener("pointermove",e=>{
+  const p=e.target.closest(".panel");if(p){const r=p.getBoundingClientRect();p.style.setProperty("--mx",e.clientX-r.left+"px");p.style.setProperty("--my",e.clientY-r.top+"px")}
+  document.querySelectorAll(".vc").forEach(c=>{if(c!==e.target.closest(".vc"))c.style.transform=""});
+  const c=e.target.closest(".vc");if(c&&e.pointerType=="mouse"){const r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;c.style.transform=`perspective(700px) rotateX(${-py*6}deg) rotateY(${px*6}deg) translateX(4px)`}
+});
+/* scroll reveal */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.08});
+document.querySelectorAll(".panel,.funnel").forEach(el=>{el.classList.add("reveal");io.observe(el)});
+/* keyboard shortcuts */
+addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(k=="a")autoplay();if(k=="r")reset();if(k=="t")theme()});
+/* ===== APP SHELL: splash, onboarding, memory, player, quiz ===== */
+const store={get(){try{return JSON.parse(localStorage.getItem('tm1'))}catch(e){return null}},set(o){try{localStorage.setItem('tm1',JSON.stringify(o))}catch(e){}}};
+let sv=store.get();
+if(sv&&sv.vec&&sv.vec.length==5&&sv.steps>0){vec=sv.vec;seen=sv.seen||{};steps=sv.steps}else sv=null;
+const _r2=render;
+render=function(){_r2();store.set({vec,seen,steps});cmp()};
+
+const BOOT=['Booting candidate generator…','Indexing 800M videos…','Warming up ranking network…','Loading your taste profile…'];
+function splash(){let p=0;$('splash').classList.remove('gone');
+  const t=setInterval(()=>{p+=3+Math.random()*5;if(p>=100){p=100;clearInterval(t);setTimeout(afterSplash,350)}
+    $('sbar').style.width=p+'%';$('smsg').textContent=BOOT[Math.min(3,Math.floor(p/26))]},90)}
+function afterSplash(){$('splash').classList.add('gone');if(sv){toast('👋 Welcome back, profile restored');finish()}else $('onb').classList.remove('gone')}
+function finish(){$('onb').classList.add('gone');count('c0',800000000);count('c1',400);count('c2',400);count('c3',6);pulse();render()}
+function replay(){reset();sv=null;pick.clear();document.querySelectorAll('.pick').forEach(b=>b.classList.remove('on'));$('go').disabled=true;$('go').textContent='Pick at least 1 topic';splash()}
+
+const pick=new Set();
+$('chips').innerHTML=cats.map((c,i)=>`<button class="pick" onclick="tg(${i},this)">${EM[i]} ${c}</button>`).join('');
+function tg(i,b){pick.has(i)?pick.delete(i):pick.add(i);b.classList.toggle('on');$('go').disabled=!pick.size;$('go').textContent=pick.size?`Start with ${pick.size} topic${pick.size>1?'s':''} →`:'Pick at least 1 topic'}
+function begin(skip){if(!skip&&pick.size){vec=vec.map((_,i)=>pick.has(i)?.5:.05);norm();hist=[Math.max(...vec)];log('Cold start solved: interests seeded the profile');toast('🌱 Profile seeded')}else toast('Cold start: uniform profile');finish()}
+
+let pl=null;
+function play(id){const v=V.find(x=>x.id==id);$('pt').textContent=v.title;$('pe').textContent=EM[v.c];$('pm').classList.remove('gone');
+  const t0=performance.now(),D=8000;pl={id,p:0,raf:0};
+  (function f(t){if(!pl)return;const p=Math.min(1,(t-t0)/D);pl.p=p;$('pbar').style.width=p*100+'%';$('ppct').textContent=Math.round(p*100)+'% watched';
+    if(p<1)pl.raf=requestAnimationFrame(f);else closeP()})(t0)}
+function closeP(){if(!pl)return;cancelAnimationFrame(pl.raf);const {id,p}=pl;pl=null;$('pm').classList.add('gone');const s=Math.round(p*100);
+  p<.2?act(id,-.15,'SKIP at '+s+'%'):p<.75?act(id,.15,'WATCH '+s+'%'):act(id,.45,'BINGE '+s+'%')}
+
+const Q=[
+['Which stage quickly narrows billions of videos to a few hundred?',0,['Candidate generation','Ranking','Thumbnail design','Comments filter']],
+['Which signal does YouTube value most?',2,['Number of likes only','Video title length','Watch time and satisfaction','Channel age']],
+['What is the cold-start problem?',1,['Videos load slowly','New users or videos have no data','A cold server','Too many ads']],
+['A filter bubble happens when…',3,['Videos are deleted','Internet is slow','Everyone sees the same feed','The feed narrows around one topic']],
+['Why add exploration noise?',0,['To show new topics and break the bubble','To make the app slower','To hide ads','To count views']]];
+let qi=0,qs=0;
+function openQ(){qi=0;qs=0;$('qm').classList.remove('gone');showQ()}
+function showQ(){const q=Q[qi];$('qc').innerHTML=`<p>Question ${qi+1} of ${Q.length}</p><h2>${q[0]}</h2>`+q[2].map((o,i)=>`<button class="opt" onclick="ans(${i},this)">${o}</button>`).join('')}
+function ans(i,b){const q=Q[qi];document.querySelectorAll('.opt').forEach(x=>x.disabled=true);
+  if(i==q[1]){qs++;b.classList.add('ok')}else{b.classList.add('no');document.querySelectorAll('.opt')[q[1]].classList.add('ok')}
+  setTimeout(()=>{if(++qi<Q.length)showQ();else $('qc').innerHTML=`<h2>${qs==5?'🏆':qs>=3?'👏':'📚'} Score: ${qs}/${Q.length}</h2><p>${qs==5?'Perfect! You understand the algorithm like an engineer.':qs>=3?'Nice work. Replay the demo and review the funnel.':'Play with the feed a little more and try again.'}</p><button class="go" onclick="$('qm').classList.add('gone')">Close</button>`},900)}
+
+['ca','cb'].forEach((id,n)=>$(id).innerHTML=cats.map((c,i)=>`<option value="${i}"${i==(n?2:0)?' selected':''}>${EM[i]} ${c} fan</option>`).join(''));
+function cmp(){const w1=+$('w1').value,w2=+$('w2').value;
+  [['ca','ra'],['cb','rb']].forEach(([s,o])=>{const k=+$(s).value,u=cats.map((_,j)=>j==k?.62:.095);
+    $(o).innerHTML=V.map(x=>({x,s:w1*u[x.c]+w2*x.ret})).sort((a,b)=>b.s-a.s).slice(0,4).map(r=>`<div class="mini" style="border-color:${cols[r.x.c]}">${EM[r.x.c]} ${r.x.title}</div>`).join('')})}
+
+/* ===== prediction experiment ===== */
+let pr={n:0,h:0,a:[]},pA,pB,lock=false;
+function scr(v){return +$('w1').value*vec[v.c]+ +$('w2').value*v.ret}
+function nextPair(){do{pA=V[Math.random()*V.length|0];pB=V[Math.random()*V.length|0]}while(pA.c==pB.c);
+  $('pra').textContent=EM[pA.c]+' '+pA.title;$('prb').textContent=EM[pB.c]+' '+pB.title;lock=false}
+function guess(side){if(lock)return;lock=true;
+  const ai=scr(pA)>=scr(pB)?0:1,ok=ai==side,mine=side?pB:pA,other=side?pA:pB;
+  pr.n++;if(ok)pr.h++;const acc=pr.h/pr.n*100;pr.a.push(acc);
+  vec[mine.c]+=.2;vec[other.c]=Math.max(.02,vec[other.c]-.08);norm();hist.push(Math.max(...vec));
+  $('prres').innerHTML=(ok?'✅ <b>AI guessed right</b>':'❌ <b>AI guessed wrong</b> and is learning from you')+` | Round ${pr.n}: ${pr.h}/${pr.n} correct = <b>${Math.round(acc)}%</b>`;
+  const n=Math.max(pr.a.length-1,1);
+  $('prsvg').innerHTML=`<line x1="0" x2="300" y1="34" y2="34" stroke="#999" stroke-dasharray="5"/><polyline fill="none" stroke="#00c566" stroke-width="3" vector-effect="non-scaling-stroke" points="${pr.a.map((y,i)=>`${i/n*300},${68-y*.66}`).join(' ')}"/>`;
+  toast(ok?'🤖 AI read your mind':'🧠 AI learned from you');render();setTimeout(nextPair,1200)}
+nextPair();
+
+render();splash();
+</script>
+</body>
+</html>
